@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة زكاة الفطر 🌙</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body { font-family: 'Cairo', sans-serif; background: linear-gradient(135deg,#fcd34d,#f97316); min-height:100vh; display:flex; justify-content:center; align-items:center; overflow:hidden;}
+.game-container {max-width:600px; width:90%; background:rgba(255,255,255,0.95); backdrop-filter:blur(10px); border-radius:1.5rem; padding:2rem; text-align:center; position:relative;}
+#question {font-size:1.3rem; font-weight:bold; margin-bottom:1rem;}
+.option {display:block; padding:0.5rem 1rem; margin:0.5rem 0; border-radius:0.5rem; cursor:pointer; background:#f0f0f0; transition:0.2s;}
+.option.correct {background:#4ade80; color:white;}
+.option.wrong {background:#f87171; color:white;}
+#score-display {margin-top:1rem; font-weight:bold;}
+button {padding:0.5rem 1rem; border:none; border-radius:0.5rem; background:#6366f1; color:white; font-weight:600; margin-top:1rem; cursor:pointer;}
+</style>
+</head>
+<body>
+<div class="game-container">
+<h1 class="text-2xl font-bold mb-4">لعبة زكاة الفطر 🌙</h1>
+<div id="question">السؤال سيظهر هنا</div>
+<div id="options"></div>
+<div id="score-display">النقاط: 0</div>
+<button id="restart" style="display:none;">إعادة اللعبة</button>
+</div>
+
+<script>
+// 30 سؤال عن زكاة الفطر
+const questionsPool = [
+{q:"ما هو مقدار زكاة الفطر؟", options:["صدقة مالية فقط","صاع من الطعام","صاع من الذهب"], answer:1},
+{q:"متى يجب إخراج زكاة الفطر؟", options:["قبل صلاة العيد","بعد صلاة العيد","في منتصف رمضان"], answer:0},
+{q:"من يجب عليه إخراج زكاة الفطر؟", options:["الراشد فقط","كل مسلم قادر","الأطفال فقط"], answer:1},
+{q:"لمن تُعطى زكاة الفطر؟", options:["الأغنياء","الفقراء والمحتاجين","الجار فقط"], answer:1},
+{q:"هل يجوز إخراج زكاة الفطر نقداً؟", options:["نعم","لا"], answer:0},
+{q:"ما الهدف من زكاة الفطر؟", options:["تنقية النفس","زيادة المال فقط","تكسب الشهرة"], answer:0},
+{q:"هل تُعطى زكاة الفطر قبل أو بعد صلاة العيد؟", options:["قبل","بعد"], answer:0},
+{q:"كم مرة يُخرج المسلم زكاة الفطر في السنة؟", options:["مرة واحدة","مرتين","أربع مرات"], answer:0},
+{q:"من يُعفى من زكاة الفطر؟", options:["الفقراء","المريض","الفقير"], answer:0},
+{q:"هل زكاة الفطر فريضة أم سنة؟", options:["فريضة","سنة"], answer:0},
+{q:"ما أفضل أنواع الطعام للزكاة؟", options:["تمر، شعير، زيت","ذهب وفضة","ملابس"], answer:0},
+{q:"هل يجوز إخراج الزكاة عن غيرك؟", options:["نعم","لا"], answer:0},
+{q:"هل تخرج الزكاة عن الصائم نفسه؟", options:["نعم","لا"], answer:0},
+{q:"هل يجوز إخراج زكاة الفطر للفقراء من بلد آخر؟", options:["نعم","لا"], answer:0},
+{q:"هل تُقبل زكاة الفطر قبل غروب الشمس؟", options:["نعم","لا"], answer:0},
+{q:"هل تُخرج زكاة الفطر من المال فقط؟", options:["لا","نعم"], answer:0},
+{q:"هل يُسن إخراجها قبل صلاة العيد مباشرة؟", options:["نعم","لا"], answer:0},
+{q:"هل يمكن إخراج الزكاة بعد صلاة العيد؟", options:["لا","نعم"], answer:0},
+{q:"كم صاع من الطعام للفرد الواحد؟", options:["صاع واحد","صاعين","صاع ثلاث"], answer:0},
+{q:"هل زكاة الفطر واجبة على المرأة؟", options:["نعم","لا"], answer:0},
+{q:"هل يجوز إخراج الزكاة على شكل طعام مطبوخ؟", options:["لا","نعم"], answer:0},
+{q:"هل يُقبل إخراجها نقداً بدل الطعام؟", options:["نعم","لا"], answer:0},
+{q:"هل يُعطى الفقير أكثر من صاع واحد؟", options:["نعم","لا"], answer:0},
+{q:"هل تُخرج الزكاة عن الأطفال الصغار؟", options:["نعم","لا"], answer:0},
+{q:"هل يُمكن إخراج الزكاة عن الأقارب؟", options:["نعم","لا"], answer:0},
+{q:"هل يُقبل إخراج الزكاة من غير المسلم؟", options:["لا","نعم"], answer:0},
+{q:"هل تُخرج الزكاة من أي طعام؟", options:["لا","نعم"], answer:0},
+{q:"هل يجزئ إخراجها قبل يوم العيد بيومين؟", options:["نعم","لا"], answer:0},
+{q:"هل يُعطى الجميع نفس المقدار؟", options:["نعم","لا"], answer:0},
+{q:"هل يمكن دفع الزكاة إلكترونيًا؟", options:["نعم","لا"], answer:0},
+];
+
+// اختيار 10 أسئلة عشوائية
+function getRandomQuestions(pool, num=10){
+    let copy = [...pool];
+    let selected = [];
+    for(let i=0;i<num;i++){
+        const idx = Math.floor(Math.random()*copy.length);
+        selected.push(copy[idx]);
+        copy.splice(idx,1);
+    }
+    return selected;
+}
+
+// اللعبة
+let questions = getRandomQuestions(questionsPool);
+let currentQ = 0;
+let score = 0;
+const questionEl = document.getElementById('question');
+const optionsEl = document.getElementById('options');
+const scoreDisplay = document.getElementById('score-display');
+const restartBtn = document.getElementById('restart');
+
+function showQuestion(){
+    if(currentQ>=questions.length){
+        endGame();
+        return;
+    }
+    const q = questions[currentQ];
+    questionEl.textContent = q.q;
+    optionsEl.innerHTML='';
+    q.options.forEach((opt,i)=>{
+        const btn = document.createElement('button');
+        btn.textContent = opt;
+        btn.className='option';
+        btn.onclick = ()=>{
+            if(i===q.answer){
+                btn.classList.add('correct');
+                score++;
+            } else {
+                btn.classList.add('wrong');
+            }
+            scoreDisplay.textContent='النقاط: '+score;
+            // تأخير قبل الانتقال للسؤال التالي
+            setTimeout(()=>{
+                currentQ++;
+                showQuestion();
+            },600);
+        };
+        optionsEl.appendChild(btn);
+    });
+}
+
+function endGame(){
+    questionEl.textContent='انتهت اللعبة! النقاط النهائية: '+score;
+    optionsEl.innerHTML='';
+    restartBtn.style.display='block';
+}
+
+restartBtn.onclick = ()=>{
+    score=0;
+    scoreDisplay.textContent='النقاط: 0';
+    questions = getRandomQuestions(questionsPool);
+    currentQ=0;
+    restartBtn.style.display='none';
+    showQuestion();
+}
+
+// بدء اللعبة
+showQuestion();
+</script>
+</body>
+</html>
